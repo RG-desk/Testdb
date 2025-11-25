@@ -1,0 +1,39 @@
+CREATE DATABASE test;
+USE test;
+CREATE TABLE users(id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) UNIQUE, pass VARCHAR(255));
+
+
+<?php 
+session_start(); 
+$db=new mysqli('localhost','root','','test'); // ← changed to 'test'
+$msg='';
+
+if($_POST){
+  $e=$_POST['e']; $p=$_POST['p'];
+  if($_POST['r']??''=='1'){ // Register
+    $db->query("INSERT INTO users(email,pass)VALUES('$e','".password_hash($p,PASSWORD_DEFAULT)."')");
+    $msg="Registered! Now Login";
+  }else{ // Login
+    $r=$db->query("SELECT * FROM users WHERE email='$e'")->fetch_assoc();
+    if($r && password_verify($p,$r['pass'])){
+      $_SESSION['user']=$e; header("Location: home.html"); exit;
+    }$msg="Wrong credentials";
+  }
+}
+if($_GET['home']??'' && $_SESSION['user']){
+  echo"<h2>Welcome ".$_SESSION['user']."!</h2><a href='?out'>Logout</a>";exit;
+}
+if($_GET['out']??''){session_destroy();header("Location: ?");}
+?>
+<!DOCTYPE html><html><head><title>Login</title>
+<style>body{font-family:Arial;background:#f0f0f0;padding:50px;text-align:center}
+input,button{margin:5px;padding:10px;width:300px}</style></head><body>
+<h1><?=isset($_GET['home'])?'Home':($msg?:'Login / Register')?></h1>
+<p style=color:red><?=$msg?></p>
+<form method=post>
+<input type=email name=e placeholder="Email" required><br>
+<input type=password name=p placeholder="Password" required minlength=5><br>
+<button type=submit>Login</button>
+<button type=submit name=r value=1>Register</button>
+</form>
+</body></html>
